@@ -4,7 +4,18 @@ import globals from "globals";
 import repo from "@repo/eslint-plugin";
 
 export default [
-  { ignores: ["dist", "build", ".next", "coverage", "**/*.config.*"] },
+  // packages/eslint-plugin is vendored from the kit: plain JS with its own
+  // conventions. check-gates.sh protects it from edits instead.
+  {
+    ignores: [
+      "dist",
+      "build",
+      ".next",
+      "coverage",
+      "**/*.config.*",
+      "packages/eslint-plugin",
+    ],
+  },
   js.configs.recommended,
   {
     languageOptions: {

@@ -3,6 +3,7 @@
 // Custom AST lint rules via go-ruleguard, hosted by gocritic (see .golangci.yml).
 // This is the Go analog of the custom ESLint plugin: project-specific footguns,
 // matched on the syntax tree, blocked at lint time.
+// Needs the DSL in go.mod, or lint fails: go get github.com/quasilyte/go-ruleguard/dsl
 package gorules
 
 import "github.com/quasilyte/go-ruleguard/dsl"

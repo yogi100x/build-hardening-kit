@@ -6,6 +6,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  merge_group:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -28,6 +29,7 @@ jobs:
 
   # --- universal: secret scanning ---
   secrets:
+    if: github.event_name != 'merge_group' # already scanned on the PR
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

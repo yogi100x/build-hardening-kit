@@ -9,31 +9,32 @@ Why: one place to enforce access control, caching, query shape, and auditing. Ra
 Outside any `dal/` (or `data_access/`) directory, these fail the build:
 
 ```ts
-const rows = await db.query("select * from users")       // ❌
-const { data } = await supabase.from("users").select()    // ❌
-await prisma.user.findMany()                              // ❌ (prisma client name matched)
+const rows = await db.query("select * from users"); // ❌
+const { data } = await supabase.from("users").select(); // ❌
+await prisma.user.findMany(); // ❌ (prisma client name matched)
 ```
 
 Move them into a DAL function:
 
 ```ts
 // dal/users/index.ts
-export async function listUsers() {        // ✅
+export async function listUsers() {
+  // ✅
   const { data } = await supabase.from("users").select();
   return data;
 }
 // app code:
 import { listUsers } from "@/dal/users";
-const users = await listUsers();           // ✅
+const users = await listUsers(); // ✅
 ```
 
 ## How it's enforced (per stack)
 
-| Stack | Enforced by |
-|-------|-------------|
-| JS / TS | ESLint rule `@repo/no-raw-db-client` (baseline-ratcheted) + `@repo/no-dal-disable` (can't silently disable it) |
-| Go | ruleguard `rawDBQuery` in `rules.go` (via golangci-lint) |
-| Python / any | semgrep rule `no-raw-db-query-outside-dal` |
+| Stack        | Enforced by                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------- |
+| JS / TS      | ESLint rule `@repo/no-raw-db-client` (baseline-ratcheted) + `@repo/no-dal-disable` (can't silently disable it) |
+| Go           | ruleguard `rawDBQuery` in `rules.go` (via golangci-lint)                                                       |
+| Python / any | semgrep rule `no-raw-db-query-outside-dal`                                                                     |
 
 ## Adapting to your client
 

@@ -37,12 +37,14 @@ polyglot/
 
 ## Install
 
-1. `pipx install pre-commit && pre-commit install` (root). Now every commit runs the configured linters/formatters/secret-scan for whatever files changed.
+1. `pipx install pre-commit && pre-commit install --hook-type pre-commit --hook-type pre-push` (root). Now every commit runs the configured linters/formatters/secret-scan for whatever files changed.
 2. Drop `.golangci.yml`+`rules.go` (Go) and `pyproject.snippet.toml` (Python) into the relevant subprojects.
 3. Copy `polyglot/ci.yml` to `.github/workflows/` and paste the `go:`/`python:` jobs from each `ci.snippet.yml`.
 4. Seed the ratchet implicitly: `--new-from-rev=origin/main` and `--baseline-commit` use git history — nothing to commit; existing debt is grandfathered, new debt fails.
 
 ## Adding more languages
+
+Any language works through `.checks`: add a `[dir language]` section with one command per stage. See `docs/CHECKS.md`. Suggested tools:
 
 - **Rust:** `rustfmt`, `clippy -D warnings`, `cargo test`; add a `clippy` hook to pre-commit, a `rust` job to CI.
 - **Java/Kotlin:** `spotless` (format) + `errorprone`/`detekt` (lint); semgrep already covers custom rules.

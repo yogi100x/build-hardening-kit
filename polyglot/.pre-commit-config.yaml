@@ -22,7 +22,7 @@ repos:
 
   # --- Go ---
   - repo: https://github.com/golangci/golangci-lint
-    rev: v1.62.2
+    rev: v2.16.0
     hooks:
       - id: golangci-lint
 
@@ -57,3 +57,12 @@ repos:
         language: python
         additional_dependencies: [semgrep]
         pass_filenames: false
+
+      # Install with: pre-commit install --hook-type pre-push
+      - id: verify
+        name: verify (fast)
+        entry: scripts/verify.sh --fast
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

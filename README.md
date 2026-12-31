@@ -1,13 +1,14 @@
 # build-hardening-kit
 
-Portable build-quality gates extracted from the SwiftHyre monorepo. Variants: **`ts/`** (TypeScript), **`js/`** (plain JavaScript), **`go/`**, **`python/`**, **`polyglot/`**. Everything in **`shared/`** is variant-agnostic. The **Google-grade governance layer** (review process + CODEOWNERS + dependency/SAST automation) is in **`GOOGLE_GRADE.md`** + **`.github/`** + **`docs/BRANCH_PROTECTION.md`**.
+Portable build-quality gates extracted from the SwiftHyre monorepo. **Any language:** `core/` gives every repo one command, `scripts/verify.sh`, driven by a `.checks` file (see `docs/CHECKS.md`). Language variants add ready-made configs on top: **`ts/`** (TypeScript), **`js/`** (plain JavaScript), **`go/`**, **`rust`** (core presets only), **`python/`**, **`polyglot/`**. Everything in **`shared/`** is variant-agnostic. The **Google-grade governance layer** (review process + CODEOWNERS + dependency/SAST automation) is in **`GOOGLE_GRADE.md`** + **`.github/`** + **`docs/BRANCH_PROTECTION.md`**.
 
 The goal: make a green build *mean something*. Lint blocks bad patterns, typecheck blocks type bugs (yes, even on JS), a custom plugin blocks project-specific footguns (raw DB queries outside the DAL — see `DAL_POLICY.md`), a **baseline-ratchet** drives existing debt to zero, and — with the governance layer — bad code physically cannot merge.
 
 ## Quick apply
 
 ```bash
-./install.sh ts        # or js | go | python | polyglot
+./install.sh any       # any language: just the verify contract
+./install.sh ts        # or js | go | python | rust | polyglot (includes `any`)
 ./install.sh google    # governance layer, on top of any language variant
 ```
 
@@ -19,11 +20,16 @@ Full picture: **kit** (automated presubmit) + **`GOOGLE_GRADE.md`** (review proc
 
 ```
 build-hardening-kit/
+  core/                           # language-neutral, installed with every variant
+    scripts/verify.sh             # runs .checks; same command locally, in CI, before landing
+    scripts/prove-test.sh         # proves a new test fails without the fix
+    scripts/check-gates.sh        # flags weakened checks and tests
+    workflows/                    # verify + gate-guard CI jobs
   shared/                         # copy into any project, TS or JS
     .husky/pre-commit             # runs lint-staged
     .prettierrc.json              # pinned defaults (version-stable formatting)
     .prettierignore
-    .github/workflows/ci.yml      # lint -> typecheck -> ratchet -> env -> test -> build
+    .github/workflows/ci.yml      # ratchet -> env -> scripts/verify.sh
     .github/scripts/
       check-env-schema.sh         # every process.env.X must be in .env.example
       check-baseline-shrinkage.sh # baseline count may only shrink (the ratchet gate)
@@ -50,11 +56,13 @@ build-hardening-kit/
 1. Copy `shared/` contents into your repo root (merge `.github/`, keep `.husky/`).
 2. Copy the chosen variant's `eslint.config.mjs` + `tsconfig.json`/`jsconfig.json` to root.
 3. Copy `shared/eslint-plugin-template/` to `packages/eslint-plugin/` (or wherever; update paths in the CI scripts + snippet).
-4. Merge `<variant>/package.snippet.json` into your root `package.json` (`scripts`, `lint-staged`, `devDependencies`).
+4. Merge `<variant>/package.snippet.json` into your root `package.json` (`workspaces`, `scripts`, `lint-staged`, `devDependencies`). Keep any `workspaces` you already have and add `packages/*`.
 5. `npm install` — the `prepare` script wires Husky automatically.
 6. Seed the ratchet: `npm run baseline:generate` then commit the JSON. Now the count can only go down.
 
-Verify: `npm run lint && npm run typecheck`.
+7. Copy `core/scripts/` to `scripts/`, run `scripts/verify.sh --init`, and replace every `TODO` in `.checks`. (`install.sh` does the copying.)
+
+Verify: `scripts/verify.sh`.
 
 ---
 
@@ -80,7 +88,7 @@ Most lint rules can't be adopted on a legacy codebase — turning them on floods
 3. `check-baseline-shrinkage.sh` (CI) compares the PR's total against `main`'s. It may **shrink or stay flat, never grow**.
 4. Fix debt opportunistically; regenerate; the gate locks in the lower number. Debt monotonically decreases to zero.
 
-Opt out per-PR with `[skip-ratchet]` in the PR title/body for unrelated changes.
+There is no opt-out flag. A PR author could set one themselves, and an unrelated PR cannot grow the baseline anyway.
 
 The example rule targets raw DB-client calls (`supabase.from()`, `db.query()`, `prisma.x`). Rename `no-raw-db-client` and adjust `CLIENT_NAMES` / method list for *your* footgun (raw `fetch`, `console.log`, `dangerouslySetInnerHTML`, deep imports — anything AST-detectable).
 
