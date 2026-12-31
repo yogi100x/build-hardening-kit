@@ -14,7 +14,7 @@ expect() { # name wanted_exit output_regex command...
   shift 3
   "$@" > "$TMP/log" 2>&1 || got=$?
   N=$((N + 1))
-  if [ $got -eq "$want" ] && grep -Eq -- "$re" "$TMP/log"; then echo "ok   $name"
+  if [ $got -eq "$want" ] && { [ -z "$re" ] || grep -Eq -- "$re" "$TMP/log"; }; then echo "ok   $name"
   else echo "BAD  $name (exit $got, wanted $want, /$re/)"; sed 's/^/     /' "$TMP/log"; BAD=1; fi
 }
 repo() { rm -rf "$TMP/r"; mkdir "$TMP/r"; cd "$TMP/r"; git init -q -b main; mkdir scripts; cp "$KIT"/core/scripts/*.sh scripts/; }
@@ -42,6 +42,8 @@ echo 'mutation = nightly: exit 5' >> .checks; sed -i.b '/^lint = x/d' .checks; r
 expect "nightly is deferred, visibly" 0 'NIGHTLY: . \(cobol\) mutation' $V
 expect "nightly runs with --only" 1 'mutation: exit 5' $V --only mutation
 checks cobol 'nightly: true' passed; expect "tests cannot be nightly" 1 'can be nightly' $V
+checks cobol "echo 1 passed" passed; echo "mutation = nightly:" >> .checks; expect "empty nightly fails" 1 "nightly needs a command" $V
+checks cobol "echo 1 passed" passed; echo 'mutation = echo "base=$BASE_REF"; exit 5' >> .checks; expect "mutation gets BASE_REF" 1 "base=main" $V --only mutation
 rm .checks; expect "no manifest fails" 2 'verify.sh --init' $V
 expect "init writes TODOs" 0 'TODO' $V --init
 expect "TODO fails" 1 'still TODO' $V
@@ -90,6 +92,8 @@ gate "deleted test" 'git rm -q test/a.test.js' 1 'deleted or moved'
 gate "test moved out" 'git mv test/a.test.js old.js' 1 'deleted or moved'
 gate "skipped test" 'echo "it.skip(1)" >> test/a.test.js' 1 'skipped'
 gate "removed assertion" 'echo 1 > test/a.test.js' 1 'fewer assertions'
+gate "deleted manifest" "git rm -q package.json" 1 "project file deleted"
+gate "bare test.js skipped" "echo 'it.skip(1)' > test.js; echo x" 1 skipped
 gate "suppression" 'echo "// eslint-disable-next-line" > g.js' 1 'suppressed'
 gate "neutered npm script" 'echo "{\"scripts\":{\"lint\":\"true\"}}" > package.json' 1 'settings changed'
 fixrepo; git checkout -q main; echo 'gates = ci/ build.zig' >> .checks; mkdir ci; echo 1 > ci/t.sh; commit; git switch -qc g2
@@ -104,6 +108,7 @@ repo; mkdir -p "$(dirname $B)" src; echo '{"a":2}' > $B; commit; export BASE_REF
 expect "ratchet flat" 0 'did not grow' bash "$S/check-baseline-shrinkage.sh"
 echo '{"a":3}' > $B; PR_TITLE='[skip-ratchet]' expect "ratchet growth fails, no opt-out" 1 'grew' bash "$S/check-baseline-shrinkage.sh"
 echo '{bad' > $B; expect "malformed baseline fails" 1 'SyntaxError' bash "$S/check-baseline-shrinkage.sh"
+echo true > $B; expect "scalar baseline fails" 1 "bad baseline" bash "$S/check-baseline-shrinkage.sh"
 BASE_REF=nope expect "ratchet without base fails" 1 'not available' bash "$S/check-baseline-shrinkage.sh"
 unset BASE_REF
 expect "no env vars, no example" 0 OK bash "$S/check-env-schema.sh"
@@ -116,6 +121,11 @@ for v in any ts js go python rust polyglot; do
   expect "install $v" 0 'installed' "$KIT/install.sh" $v "$TMP/i"
   expect "  $v has verify and CI" 0 yes bash -c "test -x '$TMP/i/scripts/verify.sh' && test -f '$TMP/i/docs/CHECKS.md' && grep -rq scripts/verify.sh '$TMP/i/.github/workflows' && echo yes"
 done
+rm -rf "$TMP/i"; mkdir "$TMP/i"
 expect "install google" 0 'installed' "$KIT/install.sh" google "$TMP/i"
+expect "  google files exist" 0 "" test -f "$TMP/i/.github/workflows/codeql.yml"
+rm -rf "$TMP/i"; mkdir "$TMP/i"; "$KIT/install.sh" rust "$TMP/i" > /dev/null; echo old > "$TMP/i/semgrep/rules.yml"
+FORCE=1 "$KIT/install.sh" rust "$TMP/i" > /dev/null
+expect "FORCE replaces directories" 0 yes bash -c "cmp '$KIT/polyglot/semgrep/rules.yml' '$TMP/i/semgrep/rules.yml' && test ! -e '$TMP/i/semgrep/semgrep' && echo yes"
 
 echo; [ $BAD -eq 0 ] && echo "all $N passed" || { echo "FAILURES"; exit 1; }

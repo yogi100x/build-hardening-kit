@@ -10,7 +10,7 @@ set -euo pipefail
 HEAD_REF="${2:-HEAD}"
 BASE="$(git merge-base "$1" "$HEAD_REF")" || { echo "no merge base for $1 and $HEAD_REF" >&2; exit 2; }
 
-TEST_RE='(^|/)(tests?|__tests__|specs?|e2e)/|(^|/)test_[^/]*$|[._-](test|spec)s?\.[^/]+$|(Test|Tests|Spec)\.[A-Za-z]+$'
+TEST_RE='(^|/)(tests?|__tests__|specs?|e2e)/|(^|/)test_[^/]*$|[._-](test|spec)s?\.[^/]+$|(Test|Tests|Spec)\.[A-Za-z]+$|(^|/)(tests?|spec)\.[^/]+$'
 GATE_RE='^\.checks$|(^|/)\.github/|(^|/)CODEOWNERS$|(^|/)\.husky/|(^|/)semgrep/|(^|/)packages/eslint-plugin/|(^|/)baselines/|(^|/)scripts/(verify|check-gates|prove-test)\.sh$|(^|/)(\.gitleaks\.toml|\.gitleaksignore|\.semgrepignore|\.pre-commit-config\.yaml|\.golangci\.ya?ml|rules\.go|ruff\.toml|\.ruff\.toml|mypy\.ini|pytest\.ini|setup\.cfg|tox\.ini|conftest\.py|clippy\.toml|rustfmt\.toml|Makefile|[tj]sconfig[^/]*\.json|\.prettierrc[^/]*|\.prettierignore|\.eslintrc[^/]*|\.oxlintrc\.json|biome\.jsonc?|(eslint|vitest|vite|jest|playwright|stryker)\.conf(ig)?\.[a-z]+)$'
 SKIP_RE='(it|test|describe|suite|context)(\.[a-z]+)*\.(skip|todo|only|failing)|(^|[^a-zA-Z.])(xit|xdescribe|xtest|fdescribe|fit)\(|mark\.(skip|skipif|xfail)|(pytest|unittest)\.skip|[tb]\.Skip|#\[ignore|@(Disabled|Ignore)'
 SUPPRESS_RE='eslint-disable|oxlint-disable|biome-ignore|@ts-(ignore|nocheck|expect-error)|type: *ignore|# *noqa|nolint|nosemgrep|gitleaks:allow|#!?\[allow\(|pragma: no (cover|mutate)|Stryker disable'
@@ -51,6 +51,7 @@ while IFS= read -r -d '' status && IFS= read -r -d '' file; do
   if printf '%s\n' "$added" | grep -Eq "$SUPPRESS_RE"; then flag "check suppressed inline: $file"; fi
   case "${file##*/}" in
     package.json | pyproject.toml | Cargo.toml)
+      if [ "$status" = D ]; then flag "project file deleted: $file"; fi
       if [ "$status" = M ] && printf '%s\n' "$diff" | grep -Eq "$MANIFEST_RE"; then
         flag "check settings changed: $file"
       fi

@@ -11,8 +11,8 @@ BASE_REF="${BASE_REF:-origin/main}"
 count() {
   node -e '
     const b = JSON.parse(require("fs").readFileSync(0, "utf8"));
-    const n = Object.values(b);
-    if (Array.isArray(b) || !n.every((v) => Number.isInteger(v) && v >= 0)) throw new Error("bad baseline");
+    const n = Object.values(b ?? {});
+    if (b === null || typeof b !== "object" || Array.isArray(b) || !n.every((v) => Number.isInteger(v) && v >= 0)) throw new Error("bad baseline");
     console.log(n.reduce((a, v) => a + v, 0));'
 }
 

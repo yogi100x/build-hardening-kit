@@ -4,6 +4,7 @@
 set -euo pipefail
 
 EXAMPLE=".env.example"
+# NODE_ENV and CI are set by the runtime, so they are exempt.
 # A missing .env.example is fine only if the code reads no env vars.
 declared=$(grep -oE '^[A-Z0-9_]+' "$EXAMPLE" 2>/dev/null | sort -u || true)
 used=$(grep -rhoE --exclude-dir=node_modules 'process\.env\.[A-Z0-9_]+' src apps packages 2>/dev/null \

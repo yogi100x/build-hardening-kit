@@ -6,7 +6,7 @@
 #   ./install.sh <any|ts|js|go|python|rust|polyglot|google> [target-dir]
 #
 #   target-dir defaults to the current directory.
-#   `any` installs only the language-neutral checks (scripts/verify.sh + .checks).
+#   `any` installs only the language-neutral checks (scripts/verify.sh; its --init writes .checks).
 #   Every language variant includes them.
 #   `google` installs the governance layer (CODEOWNERS, Dependabot, CodeQL,
 #   branch-protection + Google-grade docs) — layer it on top of a language variant.
@@ -38,7 +38,8 @@ copy() {
     return
   fi
   mkdir -p "$(dirname "$dst")"
-  cp -R "$src" "$dst"
+  # Copy into an existing directory, not inside it as a nested copy.
+  if [ -d "$src" ]; then mkdir -p "$dst" && cp -R "$src/." "$dst/"; else cp "$src" "$dst"; fi
   green "copied: $2"
 }
 
@@ -67,7 +68,7 @@ install_shared_node() {
   copy "$KIT/shared/.github/scripts/check-env-schema.sh" ".github/scripts/check-env-schema.sh"
   copy "$KIT/shared/.github/scripts/check-baseline-shrinkage.sh" ".github/scripts/check-baseline-shrinkage.sh"
   copy "$KIT/shared/eslint-plugin-template" "packages/eslint-plugin"
-  chmod +x "$TARGET/.husky/pre-commit" "$TARGET/.github/scripts/"*.sh 2>/dev/null || true
+  chmod +x "$TARGET/.husky/"* "$TARGET/.github/scripts/"*.sh 2>/dev/null || true
 }
 
 install_governance() {

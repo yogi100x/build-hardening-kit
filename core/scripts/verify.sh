@@ -55,9 +55,11 @@ detect() {
 # Does a project at $1 also build its nested projects of language $2?
 is_workspace() {
   case "$2" in
-    node) [ -f "$1/pnpm-workspace.yaml" ] || grep -q '"workspaces"' "$1/package.json" 2>/dev/null ;;
+    node) [ -f "$1/pnpm-workspace.yaml" ] || grep -Eq '"workspaces"[[:space:]]*:' "$1/package.json" 2>/dev/null ;;
     rust) grep -q '^\[workspace\]' "$1/Cargo.toml" 2>/dev/null ;;
-    java | dotnet | cpp) true ;;
+    java) [ -f "$1/settings.gradle" ] || [ -f "$1/settings.gradle.kts" ] || grep -q '<modules>' "$1/pom.xml" 2>/dev/null ;;
+    dotnet) compgen -G "$1/*.sln" > /dev/null ;;
+    cpp) grep -qi 'add_subdirectory' "$1/CMakeLists.txt" 2>/dev/null ;;
     *) false ;;
   esac
 }
@@ -244,11 +246,12 @@ run_stage() {
       ;;
     TODO*) fail "$label: still TODO"; return 0 ;;
     none:*[![:space:]]*) echo "WAIVED: $label:${cmd#none:}"; return 0 ;;
-    nightly:*)
+    nightly:*[![:space:]]*)
       case $stage in audit | e2e | mutation) ;; *) fail "$label: only audit, e2e and mutation can be nightly"; return 0 ;; esac
       cmd="${cmd#nightly:}"
       if [ $MODE != only ]; then echo "NIGHTLY: $label: not run here:$cmd"; return 0; fi
       ;;
+    nightly*) fail "$label: nightly needs a command"; return 0 ;;
     none*) fail "$label: a waiver needs a reason (none: why)"; return 0 ;;
   esac
   expect="$(get "$dir" "$lang" test_expect)"
@@ -294,9 +297,11 @@ case $MODE in
   only) STAGES="$ONLY" ;;
 esac
 
-if [ $MODE != only ]; then
+if [ $MODE != only ] || [ "$ONLY" = mutation ]; then
   BASE_REF="$(resolve_base)"
   export BASE_REF
+fi
+if [ $MODE != only ]; then
   git diff --check "$BASE_REF...HEAD" || fail "whitespace errors or conflict markers in commits"
   git diff --check HEAD || fail "whitespace errors or conflict markers in working tree"
   detect > "$TMP/found"

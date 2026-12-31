@@ -1,6 +1,6 @@
 # build-hardening-kit
 
-Portable build-quality gates extracted from the SwiftHyre monorepo. **Any language:** `core/` gives every repo one command, `scripts/verify.sh`, driven by a `.checks` file (see `docs/CHECKS.md`). Language variants add ready-made configs on top: **`ts/`** (TypeScript), **`js/`** (plain JavaScript), **`go/`**, **`python/`**, **`polyglot/`**. Everything in **`shared/`** is variant-agnostic. The **Google-grade governance layer** (review process + CODEOWNERS + dependency/SAST automation) is in **`GOOGLE_GRADE.md`** + **`.github/`** + **`docs/BRANCH_PROTECTION.md`**.
+Portable build-quality gates extracted from the SwiftHyre monorepo. **Any language:** `core/` gives every repo one command, `scripts/verify.sh`, driven by a `.checks` file (see `docs/CHECKS.md`). Language variants add ready-made configs on top: **`ts/`** (TypeScript), **`js/`** (plain JavaScript), **`go/`**, **`rust`** (core presets only), **`python/`**, **`polyglot/`**. Everything in **`shared/`** is variant-agnostic. The **Google-grade governance layer** (review process + CODEOWNERS + dependency/SAST automation) is in **`GOOGLE_GRADE.md`** + **`.github/`** + **`docs/BRANCH_PROTECTION.md`**.
 
 The goal: make a green build *mean something*. Lint blocks bad patterns, typecheck blocks type bugs (yes, even on JS), a custom plugin blocks project-specific footguns (raw DB queries outside the DAL — see `DAL_POLICY.md`), a **baseline-ratchet** drives existing debt to zero, and — with the governance layer — bad code physically cannot merge.
 
@@ -56,7 +56,7 @@ build-hardening-kit/
 1. Copy `shared/` contents into your repo root (merge `.github/`, keep `.husky/`).
 2. Copy the chosen variant's `eslint.config.mjs` + `tsconfig.json`/`jsconfig.json` to root.
 3. Copy `shared/eslint-plugin-template/` to `packages/eslint-plugin/` (or wherever; update paths in the CI scripts + snippet).
-4. Merge `<variant>/package.snippet.json` into your root `package.json` (`scripts`, `lint-staged`, `devDependencies`).
+4. Merge `<variant>/package.snippet.json` into your root `package.json` (`workspaces`, `scripts`, `lint-staged`, `devDependencies`). Keep any `workspaces` you already have and add `packages/*`.
 5. `npm install` — the `prepare` script wires Husky automatically.
 6. Seed the ratchet: `npm run baseline:generate` then commit the JSON. Now the count can only go down.
 

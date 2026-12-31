@@ -16,7 +16,7 @@ cd "$ROOT"
 HEAD_SHA="$(git rev-parse HEAD)"
 BASE="$(git merge-base "$1" HEAD)"
 shift
-TEST_RE='(^|/)(tests?|__tests__|specs?|e2e)/|(^|/)test_[^/]*$|[._-](test|spec)s?\.[^/]+$|(Test|Tests|Spec)\.[A-Za-z]+$'
+TEST_RE='(^|/)(tests?|__tests__|specs?|e2e)/|(^|/)test_[^/]*$|[._-](test|spec)s?\.[^/]+$|(Test|Tests|Spec)\.[A-Za-z]+$|(^|/)(tests?|spec)\.[^/]+$'
 
 TMP="$(mktemp -d)"
 WT="$TMP/wt"

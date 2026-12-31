@@ -10,11 +10,11 @@
 
 # Checks — must be owned by a HUMAN account that no agent can use. If agents can
 # approve changes to the checks, the checks mean nothing.
-/.checks                @your-org/maintainers
-/scripts/verify.sh      @your-org/maintainers
-/scripts/check-gates.sh @your-org/maintainers
-/scripts/prove-test.sh  @your-org/maintainers
-/.github/               @your-org/maintainers
+/.checks                @your-human-login
+/scripts/verify.sh      @your-human-login
+/scripts/check-gates.sh @your-human-login
+/scripts/prove-test.sh  @your-human-login
+/.github/               @your-human-login
 
 # Examples — narrow ownership for sensitive areas:
 # /packages/eslint-plugin/   @your-org/platform

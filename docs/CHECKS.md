@@ -60,7 +60,7 @@ It fails on: no `.checks`, an undeclared stage, a missing tool, a project with n
 
 ## Mutation testing (planted bugs)
 
-This tests your tests. It is slow, so limit it to changed code, or run it nightly with `scripts/verify.sh --only mutation`. `BASE_REF` is only set for full and fast runs.
+This tests your tests. It is slow, so limit it to changed code, or run it nightly with `scripts/verify.sh --only mutation`. `BASE_REF` is set for you.
 
 **Stryker and mutmut exit 0 by default even when planted bugs survive.** Turn on failure, or the check does nothing:
 
