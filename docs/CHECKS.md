@@ -32,14 +32,14 @@ skip = sample code, never shipped
 
 Any language works: a section is a directory, a label, and one shell command per stage. For auto-detected languages keep the label `--init` wrote (TypeScript is `node`), or the project counts as uncovered. Languages without a project file (such as loose shell scripts) are not auto-detected, so add those sections by hand.
 
-| Key | Meaning |
-|---|---|
-| `format` `lint` `types` `test` `audit` | Required. Use `none: reason` to waive one |
-| `test_expect` | Regex the test output must match. Stops "0 tests ran" counting as a pass |
-| `setup` | Install dependencies. Runs only with `--setup` |
-| `build` `e2e` `mutation` | Optional. Run in full mode |
-| `gates` | Extra paths from the repo root that `check-gates.sh` protects. List every script your stages call, such as `ci/test.sh` or `justfile` |
-| `skip` | Exclude the whole project, with a reason |
+| Key                                    | Meaning                                                                                                                               |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `format` `lint` `types` `test` `audit` | Required. Use `none: reason` to waive one                                                                                             |
+| `test_expect`                          | Regex the test output must match. Stops "0 tests ran" counting as a pass                                                              |
+| `setup`                                | Install dependencies. Runs only with `--setup`                                                                                        |
+| `build` `e2e` `mutation`               | Optional. Run in full mode                                                                                                            |
+| `gates`                                | Extra paths from the repo root that `check-gates.sh` protects. List every script your stages call, such as `ci/test.sh` or `justfile` |
+| `skip`                                 | Exclude the whole project, with a reason                                                                                              |
 
 `audit`, `e2e` and `mutation` accept `nightly: command`, which runs only with `--only STAGE`. Use it for `audit` if a newly published advisory should not block unrelated changes, and add a scheduled CI job that runs `scripts/verify.sh --only audit`.
 
@@ -47,12 +47,12 @@ It fails on: no `.checks`, an undeclared stage, a missing tool, a project with n
 
 ## When to run what
 
-| When | Command |
-|---|---|
-| Before push | `scripts/verify.sh --fast` |
-| Bug fix, before review | `scripts/prove-test.sh origin/main` |
-| Before review | `scripts/check-gates.sh origin/main` |
-| CI and before landing | `scripts/verify.sh` |
+| When                   | Command                              |
+| ---------------------- | ------------------------------------ |
+| Before push            | `scripts/verify.sh --fast`           |
+| Bug fix, before review | `scripts/prove-test.sh origin/main`  |
+| Before review          | `scripts/check-gates.sh origin/main` |
+| CI and before landing  | `scripts/verify.sh`                  |
 
 **`prove-test.sh`** runs your new tests against the old code and requires them to fail, then against the new code and requires them to pass. Tests inside source files (common in Rust) cannot be separated from the fix, so move the regression test to `tests/`.
 
@@ -64,11 +64,11 @@ This tests your tests. It is slow, so limit it to changed code, or run it nightl
 
 **Stryker and mutmut exit 0 by default even when planted bugs survive.** Turn on failure, or the check does nothing:
 
-| Language | Command | Make it fail |
-|---|---|---|
-| TypeScript / JS | `npx stryker run --incremental` | set `thresholds` with a `break` number in the Stryker config (default is `null`) |
-| Python | `mutmut run && r="$(mutmut results)" && echo "$r" && test -z "$r"` | the `test -z` part: `results` lists what survived (checked on mutmut 3.10.0) |
-| Rust | `git diff "$BASE_REF...HEAD" > /tmp/d.diff && cargo mutants --in-diff /tmp/d.diff` | default |
+| Language        | Command                                                                            | Make it fail                                                                     |
+| --------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| TypeScript / JS | `npx stryker run --incremental`                                                    | set `thresholds` with a `break` number in the Stryker config (default is `null`) |
+| Python          | `mutmut run && r="$(mutmut results)" && echo "$r" && test -z "$r"`                 | the `test -z` part: `results` lists what survived (checked on mutmut 3.10.0)     |
+| Rust            | `git diff "$BASE_REF...HEAD" > /tmp/d.diff && cargo mutants --in-diff /tmp/d.diff` | default                                                                          |
 
 ## Test the checks
 

@@ -17,5 +17,11 @@
     "noEmit": true
   },
   "include": ["src", "apps", "packages"],
-  "exclude": ["node_modules", "dist", "build", ".next"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "build",
+    ".next",
+    "packages/eslint-plugin"
+  ]
 }

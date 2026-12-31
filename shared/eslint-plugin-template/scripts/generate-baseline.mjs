@@ -26,6 +26,7 @@ function walk(dir) {
     } else if (EXT.has(path.extname(entry.name))) {
       const rel = path.relative(process.cwd(), p).split(path.sep).join("/");
       if (/(^|\/)(dal|data-access)\//.test(rel)) continue;
+      if (rel.startsWith("packages/eslint-plugin/")) continue; // this plugin
       const src = fs.readFileSync(p, "utf8");
       const n = (src.match(PATTERN) || []).length;
       if (n > 0) baseline[rel] = n;

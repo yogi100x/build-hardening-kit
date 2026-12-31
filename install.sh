@@ -114,7 +114,7 @@ case "$VARIANT" in
     copy "$KIT/go/rules.go" "rules.go"
     copy "$KIT/go/ci.snippet.yml" ".github/ci.go.snippet.yml"
     install_semgrep_gitleaks
-    NEXT="Set your module path in .golangci.yml (prefix(...)). Then: pre-commit install --hook-type pre-commit --hook-type pre-push. Then: $INIT"
+    NEXT="Set your module path in .golangci.yml (prefix(...)). go get github.com/quasilyte/go-ruleguard/dsl. Then: pre-commit install --hook-type pre-commit --hook-type pre-push. Then: $INIT"
     ;;
   python)
     install_core
