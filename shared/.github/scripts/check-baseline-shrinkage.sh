@@ -1,38 +1,42 @@
 #!/usr/bin/env bash
 # Ratchet gate: the baseline violation total may shrink or stay flat, never grow.
-# Opt out for unrelated PRs with [skip-ratchet] in the PR title or body.
+# There is no opt-out: a PR that does not touch the baseline cannot grow it.
+# BASE_REF defaults to origin/main.
 set -euo pipefail
 
 BASELINE="packages/eslint-plugin/src/baselines/raw-db-from.json"
+BASE_REF="${BASE_REF:-origin/main}"
 
-if echo "${PR_TITLE:-} ${PR_BODY:-}" | grep -q '\[skip-ratchet\]'; then
-  echo "[skip-ratchet] present — ratchet gate bypassed"
-  exit 0
-fi
-
+# Reads JSON on stdin. Malformed input is an error, never a count of 0.
 count() {
-  node -e "let b={};try{b=require('$1')}catch{};let t=0;for(const k in b)t+=b[k];console.log(t)" 2>/dev/null || echo 0
+  node -e '
+    const b = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    const n = Object.values(b);
+    if (Array.isArray(b) || !n.every((v) => Number.isInteger(v) && v >= 0)) throw new Error("bad baseline");
+    console.log(n.reduce((a, v) => a + v, 0));'
 }
 
 if [ ! -f "$BASELINE" ]; then
   echo "FAIL: baseline missing at $BASELINE (fail-closed)"
   exit 1
 fi
-
-PR_TOTAL=$(count "./$BASELINE")
-
-git fetch origin main --depth=1 >/dev/null 2>&1 || true
-if git show origin/main:"$BASELINE" > /tmp/main-baseline.json 2>/dev/null; then
-  MAIN_TOTAL=$(count /tmp/main-baseline.json)
-else
-  MAIN_TOTAL=$PR_TOTAL # first run / no main baseline yet
+if ! git rev-parse --verify -q "$BASE_REF^{commit}" >/dev/null; then
+  echo "FAIL: $BASE_REF not available, cannot compare (use fetch-depth: 0)"
+  exit 1
 fi
+
+PR_TOTAL=$(count < "$BASELINE")
+
+if [ -z "$(git ls-tree "$BASE_REF" -- "$BASELINE")" ]; then
+  echo "OK: first baseline, seeding at $PR_TOTAL ($BASE_REF has none)"
+  exit 0
+fi
+MAIN_TOTAL=$(git show "$BASE_REF:$BASELINE" | count)
 
 echo "baseline total: main=$MAIN_TOTAL  pr=$PR_TOTAL"
 
 if [ "$PR_TOTAL" -gt "$MAIN_TOTAL" ]; then
-  echo "FAIL: baseline grew ($MAIN_TOTAL -> $PR_TOTAL)."
-  echo "Fix the new violations, or add [skip-ratchet] if this PR is unrelated."
+  echo "FAIL: baseline grew ($MAIN_TOTAL -> $PR_TOTAL). Fix the new violations."
   exit 1
 fi
 

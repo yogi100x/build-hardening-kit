@@ -44,6 +44,8 @@ polyglot/
 
 ## Adding more languages
 
+Any language works through `.checks`: add a `[dir language]` section with one command per stage. See `docs/CHECKS.md`. Suggested tools:
+
 - **Rust:** `rustfmt`, `clippy -D warnings`, `cargo test`; add a `clippy` hook to pre-commit, a `rust` job to CI.
 - **Java/Kotlin:** `spotless` (format) + `errorprone`/`detekt` (lint); semgrep already covers custom rules.
 - **Terraform:** `terraform fmt -check`, `tflint`, `tfsec`.

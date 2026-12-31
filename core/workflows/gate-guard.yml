@@ -1,0 +1,49 @@
+# Blocks changes that weaken checks until a named human approves the exact commit.
+#
+# Set the repository variable GATE_APPROVERS to a space-separated list of GitHub
+# logins. Agents must NOT use those accounts. After approving, re-run this job.
+#
+# pull_request_target runs this file and check-gates.sh from the base branch, so
+# a PR cannot edit its own guard. PR code is fetched as data and never executed.
+name: Gate guard
+
+on:
+  pull_request_target:
+  merge_group:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  gate-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - if: github.event_name == 'merge_group'
+        run: echo "already checked on the pull request"
+      - if: github.event_name == 'pull_request_target'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+      - if: github.event_name == 'pull_request_target'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          APPROVERS: ${{ vars.GATE_APPROVERS }}
+        run: |
+          set -euo pipefail
+          git fetch --quiet origin "pull/$PR/head"
+          rc=0
+          scripts/check-gates.sh HEAD "$HEAD_SHA" || rc=$?
+          [ "$rc" -ne 0 ] || exit 0
+          [ "$rc" -eq 1 ] || exit "$rc"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" \
+            --jq '.[] | select(.state == "APPROVED" and .commit_id == "'"$HEAD_SHA"'") | .user.login' > approvals
+          for who in $APPROVERS; do
+            if grep -qxF "$who" approvals; then echo "approved by $who"; exit 0; fi
+          done
+          echo "::error::Checks were changed. A GATE_APPROVERS user must approve $HEAD_SHA, then re-run this job."
+          exit 1

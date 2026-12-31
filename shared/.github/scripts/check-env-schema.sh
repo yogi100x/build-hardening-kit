@@ -4,14 +4,10 @@
 set -euo pipefail
 
 EXAMPLE=".env.example"
-if [ ! -f "$EXAMPLE" ]; then
-  echo "no $EXAMPLE found — skipping env-schema check"
-  exit 0
-fi
-
-declared=$(grep -oE '^[A-Z0-9_]+' "$EXAMPLE" | sort -u)
-used=$(grep -rhoE 'process\.env\.[A-Z0-9_]+' src apps packages 2>/dev/null \
-  | sed 's/process\.env\.//' | sort -u || true)
+# A missing .env.example is fine only if the code reads no env vars.
+declared=$(grep -oE '^[A-Z0-9_]+' "$EXAMPLE" 2>/dev/null | sort -u || true)
+used=$(grep -rhoE --exclude-dir=node_modules 'process\.env\.[A-Z0-9_]+' src apps packages 2>/dev/null \
+  | sed 's/process\.env\.//' | grep -vxE 'NODE_ENV|CI' | sort -u || true)
 
 missing=""
 for v in $used; do

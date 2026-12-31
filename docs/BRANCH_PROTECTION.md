@@ -16,7 +16,7 @@ gh api -X PUT "repos/$OWNER_REPO/branches/main/protection" \
 {
   "required_status_checks": {
     "strict": true,
-    "contexts": ["quality", "semgrep", "secrets", "Analyze (javascript-typescript)"]
+    "contexts": ["verify", "gate-guard", "semgrep", "secrets", "Analyze (javascript-typescript)"]
   },
   "enforce_admins": true,
   "required_pull_request_reviews": {
@@ -32,6 +32,12 @@ gh api -X PUT "repos/$OWNER_REPO/branches/main/protection" \
 }
 JSON
 ```
+
+List only jobs your repo has: a required check that never runs blocks every merge. The `ts` and `js` variants run `verify.sh` in the `quality` job, so use `quality` instead of `verify` there. `semgrep` and `secrets` come from the `polyglot` variant.
+
+Agents must use a separate GitHub account or App without admin rights. If they act as you, they can approve their own work and edit this rule.
+
+If GitHub merge queue is available for your repo, turn it on to test each change against the latest main before landing. Required workflows must trigger on `merge_group`, or the queue cannot merge.
 
 ## What each setting enforces
 

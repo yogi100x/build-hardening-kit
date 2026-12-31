@@ -1,8 +1,10 @@
 {
   "_comment": "Merge these fields into your root package.json. Adjust the plugin path if not packages/eslint-plugin.",
+  "workspaces": ["packages/*"],
   "scripts": {
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write \"**/*.{ts,tsx,json,md,css}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,json,md,css}\"",
     "typecheck": "tsc --noEmit",
     "baseline:generate": "node packages/eslint-plugin/scripts/generate-baseline.mjs",
     "prepare": "husky"

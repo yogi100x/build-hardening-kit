@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  merge_group:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -25,23 +26,12 @@ jobs:
 
       - run: npm ci
 
-      - name: Lint
-        run: npm run lint
-
-      - name: Typecheck
-        run: npm run typecheck
-
       - name: Baseline ratchet (debt may only shrink)
         run: bash .github/scripts/check-baseline-shrinkage.sh
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
 
       - name: Env schema completeness
         run: bash .github/scripts/check-env-schema.sh
 
-      - name: Test
-        run: npm test --if-present
-
-      - name: Build
-        run: npm run build --if-present
+      # Format, lint, types, tests, audit, build: whatever .checks declares.
+      - name: Verify
+        run: scripts/verify.sh

@@ -8,6 +8,14 @@
 # Default owner for everything:
 *                       @your-org/maintainers
 
+# Checks — must be owned by a HUMAN account that no agent can use. If agents can
+# approve changes to the checks, the checks mean nothing.
+/.checks                @your-org/maintainers
+/scripts/verify.sh      @your-org/maintainers
+/scripts/check-gates.sh @your-org/maintainers
+/scripts/prove-test.sh  @your-org/maintainers
+/.github/               @your-org/maintainers
+
 # Examples — narrow ownership for sensitive areas:
 # /packages/eslint-plugin/   @your-org/platform
 # /dal/                      @your-org/data
